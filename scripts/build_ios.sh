@@ -46,7 +46,7 @@ DISPLAY_NAME="gen1recomp"
 #      globally unique across ALL Apple accounts (and required once
 #      capabilities like HealthKit are involved), so a per-team default
 #      lets anyone build without colliding with someone else's app
-#   4. simulator: the project default (no App ID registration involved)
+#   4. simulator: com.mylesresnick.gen1recomp (no registration involved)
 BUNDLE_ID="${GEN1_BUNDLE_ID:-}"
 if [ -z "$BUNDLE_ID" ] && [ -f "$IOS_DIR/bundle_id.local" ]; then
   BUNDLE_ID="$(tr -d '[:space:]' < "$IOS_DIR/bundle_id.local")"
@@ -107,7 +107,7 @@ if [ -z "$BUNDLE_ID" ]; then
   if $DEVICE; then
     BUNDLE_ID="com.gen1recomp.t$(printf '%s' "$DEVELOPMENT_TEAM" | tr '[:upper:]' '[:lower:]')"
   else
-    BUNDLE_ID="com.theboisclub.pokemonred"
+    BUNDLE_ID="com.mylesresnick.gen1recomp"
   fi
 fi
 
@@ -211,13 +211,14 @@ pack_game_love() {
   rm -f "$LOVE_FILE"
   # Same payload as scripts/build.sh / build_android.sh: game sources plus
   # tools/save-editor, which the launcher's Edit button opens in-process.
-  # mods/pokewalker rides inside game.love on iOS only: physfs merges the
-  # fused archive with the save dir, so the loader discovers it like any
-  # installed mod, and its Apple Health sync is a no-op everywhere else.
+  # Deliberately NO fused mods: a mod inside game.love sits in the
+  # read-only app bundle, so the mod manager's Delete can't remove it and
+  # it reappears every launch.  Pokewalker ships as an importable .zip
+  # instead (launcher -> MODS -> Import mod .zip), which gives it a real
+  # install/upgrade/delete lifecycle.
   (cd "$ROOT" && zip -q -9 -r "$LOVE_FILE" \
     main.lua conf.lua src data assets tools/save-editor \
     tools/rom_manifest.json tools/rom_manifest_blue.json \
-    mods/pokewalker \
     -x '*.DS_Store' -x '*/.git/*' -x '*/.DS_Store' \
     -x 'data/generated/*' -x 'assets/generated/*')
   # NOTE: grep -q here would race pipefail — it exits on first match, unzip
